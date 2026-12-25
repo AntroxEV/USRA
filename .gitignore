@@ -1,0 +1,16 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Python testing
+.pytest_cache/
+
+# Python build artifacts
+*.egg-info/
+build/
+dist/
