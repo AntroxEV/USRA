@@ -3,7 +3,13 @@
 **Audit date:** 2026-12-22  
 **Repository:** AntroxEV/USRA  
 **Scope:** Every repository `.m` file and `.mlapp` package; read-only inspection only  
-**Result:** 17 MATLAB `.m` files and 9 App Designer `.mlapp` files were examined.
+**Result:** The original audit examined 17 MATLAB `.m` files and 9 App Designer
+`.mlapp` files. The repository now contains 19 `.m` files after adding
+`baseline.m`.
+
+**Follow-up update:** 2026-12-25. `baseline.m` was subsequently added and
+translated to `src/usra/baseline.py`. Its output explains the time-history
+solvers' fourth-column access for a single input accelerogram.
 
 ## 1. Executive summary
 
@@ -19,13 +25,12 @@ USRA is a procedural MATLAB implementation combining:
 
 The computational core is mostly separable from the GUI. However, some app callbacks contain orchestration and numerical post-processing, and several computational paths are incomplete or currently unusable:
 
-1. `LinConvTH.m` and `LinEqConvTH.m` call undeclared `baseline(...)`; no `baseline.m` exists and MATLAB reported `baseline` as not found.
-2. Both time-history solvers use `y(:,4)` after filtering, imposing a four-column accelerogram assumption not established by the app callback inputs.
-3. `LinEqConvPSD.m` contains two related defects: it calls `Equivalent` with the wrong argument count/order, and its outcrop branch explicitly says “TO DO - ERROR”.
-4. `LinEqConvPSD.m` is not called by `mainSRA.mlapp`; the main app calls `LinConvPSD` for the PSD/RVT linear path and `LinEqConvTH` for equivalent-linear time-history paths.
-5. No fuzzy computational implementation was found. `Fuzzy+RVT` is only a UI branch stub.
-6. No seed or deterministic random-state management is present in `QSTHgeneration.m`; stochastic realization output depends on MATLAB's process RNG state.
-7. No proprietary or third-party MATLAB package algorithm was identified in the source. The main external toolbox dependencies are Signal Processing, Statistics and Parallel Computing.
+1. `baseline.m` now implements polynomial baseline correction and its output columns account for `y(:,4)` in both time-history solvers: for one input accelerogram, column 4 is integrated displacement.
+2. `LinEqConvPSD.m` contains two related defects: it calls `Equivalent` with the wrong argument count/order, and its outcrop branch explicitly says “TO DO - ERROR”.
+3. `LinEqConvPSD.m` is not called by `mainSRA.mlapp`; the main app calls `LinConvPSD` for the PSD/RVT linear path and `LinEqConvTH` for equivalent-linear time-history paths.
+4. No fuzzy computational implementation was found. `Fuzzy+RVT` is only a UI branch stub.
+5. No seed or deterministic random-state management is present in `QSTHgeneration.m`; stochastic realization output depends on MATLAB's process RNG state.
+6. No proprietary or third-party MATLAB package algorithm was identified in the source. The main external toolbox dependencies are Signal Processing, Statistics and Parallel Computing.
 
 ### Confidence legend
 
@@ -37,15 +42,16 @@ The computational core is mostly separable from the GUI. However, some app callb
 | File | Function | Purpose | Inputs | Outputs | Direct dependencies | Role |
 |---|---|---|---|---|---|---|
 | [acc2PSD.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\acc2PSD.m:1) | `acc2PSD` | Average periodogram PSD over realizations | Realization matrix: first column time, remaining columns accelerations | `PSD`, `freq` in Hz | `fft`, `mean`, `zeros` | Convert time realizations to acceleration PSD |
+| [baseline.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\baseline.m:1) | `baseline` | Polynomial baseline correction and time integration | Acceleration, time step, polynomial degree | Time, corrected acceleration, velocity, displacement, trend columns | `polyfit`, `polyval`, `cumtrapz` | Correct acceleration baseline and derive velocity/displacement |
 | [diffsec.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\diffsec.m:1) | `diffsec` | Second-order finite-difference derivative | Function samples `funz`, spacing `dh` | `der` | None | Convert frequency-domain displacement/velocity history to acceleration |
 | [EN8RSA.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\EN8RSA.m:1) | `EN8RSA` | Eurocode 8-compatible elastic response spectrum | PGA `ag`, soil class `A-E`, optional period vector | `RSA`, `T` | None | Generate a target/design response spectrum |
 | [Equivalent.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\Equivalent.m:1) | `Equivalent` | Interpolate equivalent shear modulus ratio and damping | Cyclic-curve struct `NLcurve`, effective shear strain `gammaeff`, material index `mat` | `rappGi`, `csii` | `interp1` | Map strain to equivalent-linear soil properties |
 | [FFTcompl.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\FFTcompl.m:1) | `FFTcompl` | FFT with fftshifted symmetric frequency axis | Acceleration, time vector, optional FFT length | `fomega`, angular-frequency vector `omega` | `fft`, `fftshift`, `nextpow2`, `linspace` | Time-history frequency-domain transform |
 | [IFFTcompl.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\IFFTcompl.m:1) | `IFFTcompl` | Symmetric-spectrum inverse FFT | fftshifted complex spectrum `U` | Real/symmetric `Ut` | `ifft`, `ifftshift` | Inverse transform utility |
 | [LinConvPSD.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\LinConvPSD.m:1) | `LinConvPSD` | Linear 1-D transfer-function site response with PSD input | Layer thicknesses, input location, `G`, density `ro`, damping `csi`, bedrock PSD and angular frequencies | Soil transfer function `Hsoil`, depth PSD, depth vector `z` | No repository `.m` dependency; MATLAB base operations | PSD/RVT linear site-response solver |
-| [LinConvTH.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\LinConvTH.m:1) | `LinConvTH` | Linear 1-D time-history site response | Layers, input location, `G`, density, damping, acceleration, time | Surface/depth histories `Afft`, time `t2`, transfer function `H`, frequency `omega`, depths `z` | `load`, `butter`, `filter`, missing `baseline`, `FFTcompl`, `ifft`, `ifftshift`, `diffsec` | Deterministic/MCS linear time-history solver |
+| [LinConvTH.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\LinConvTH.m:1) | `LinConvTH` | Linear 1-D time-history site response | Layers, input location, `G`, density, damping, acceleration, time | Surface/depth histories `Afft`, time `t2`, transfer function `H`, frequency `omega`, depths `z` | `load`, `butter`, `filter`, `baseline`, `FFTcompl`, `ifft`, `ifftshift`, `diffsec` | Deterministic/MCS linear time-history solver |
 | [LinEqConvPSD.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\LinEqConvPSD.m:1) | `LinEqConvPSD` | Intended equivalent-linear 1-D PSD response | Sublayer thicknesses, sublayer size, initial `G`, density, damping, material indices, bedrock PSD and angular frequencies | `Hsoil`, depth PSD | `peakmean`, `Equivalent` (call currently invalid) | PSD equivalent-linear solver; implementation incomplete |
-| [LinEqConvTH.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\LinEqConvTH.m:1) | `LinEqConvTH` | Equivalent-linear 1-D time-history site response | Layers, input location, `G`, density, damping, cyclic curves `ndata`, material indices, acceleration, time | Depth histories `Afft`, time, transfer function `H`, frequency `omega`, depths `z` | `load`, `butter`, `filter`, missing `baseline`, `FFTcompl`, `ifft`, `ifftshift`, `diffsec`, `Equivalent` | Main equivalent-linear MCS/deterministic solver |
+| [LinEqConvTH.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\LinEqConvTH.m:1) | `LinEqConvTH` | Equivalent-linear 1-D time-history site response | Layers, input location, `G`, density, damping, cyclic curves `ndata`, material indices, acceleration, time | Depth histories `Afft`, time, transfer function `H`, frequency `omega`, depths `z` | `load`, `butter`, `filter`, `baseline`, `FFTcompl`, `ifft`, `ifftshift`, `diffsec`, `Equivalent` | Main equivalent-linear MCS/deterministic solver |
 | [MatrixExponentialIntegrator.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\MatrixExponentialIntegrator.m:1) | `MatrixExponentialIntegrator` | State-space step-by-step SDOF/MDOF integration using matrix exponentials | Stiffness `K`, mass `M`, damping `C`, force history `f`, time step `dt` | State-space displacement output `Y` | `eig`, `expm`, matrix multiplication | Integrate acceleration or force time histories |
 | [modulatingf.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\modulatingf.m:1) | `modulatingf` | Cacciola-Deodatis quasi-stationary modulation | Time vector `t`, stationary window/duration `Ts` | Modulation vector `fi` | None | Modulate generated stochastic records |
 | [peakmean.m](C:\Users\at924\OneDrive - University of Exeter\Research\USRA\USRA\peakmean.m:1) | `peakmean` | Vanmarcke-style peak factor estimate | PSD, angular-frequency vector, exceedance probability `p`, observation time `Ts` | Peak factor `pm`, expected peak count `npeak`, zeroth moment `lb0` | `trapz` | Peak acceleration estimate from PSD |
@@ -102,14 +108,14 @@ mainSRA.mlapp
 
 LinConvTH
   solversettings.mat
-  butter -> filter -> baseline [missing]
+  butter -> filter -> baseline
   FFTcompl
   ifft / ifftshift
   diffsec
 
 LinEqConvTH
   solversettings.mat
-  butter -> filter -> baseline [missing]
+  butter -> filter -> baseline
   FFTcompl
   transfer/strain model
   Equivalent
@@ -202,22 +208,20 @@ The random-generation and signal-processing algorithms remain in `.m` functions,
 
 ### 5.1 Deterministic linear time history
 
-**Status: partially implemented, currently blocked by missing/broken baseline path.**
+**Status: implemented; numerical validation remains pending.**
 
 1. App imports or generates a time history.
 2. `LinConvTH` loads `solversettings.mat`.
 3. It optionally appends a logarithmic coda.
 4. It applies a low-pass Butterworth filter and `baseline`.
-5. It transforms the fourth accelerogram column with `FFTcompl`.
+5. `baseline` returns `[time, corrected acceleration, velocity, displacement, trend]`; it transforms column 4 (displacement for one input accelerogram) with `FFTcompl`.
 6. It constructs complex stiffness/wavenumbers and transfer functions.
 7. It reconstructs the symmetric spectrum and inverse FFTs it.
 8. `diffsec` turns the inverse FFT output into acceleration.
 
-Potential migration block: `baseline` is undeclared/missing and `y(:,4)` is used with no verified input contract.
-
 ### 5.2 Deterministic equivalent-linear time history
 
-**Status: partially implemented, currently blocked by missing/broken baseline path and uncertain signal index.**
+**Status: implemented; numerical validation remains pending.**
 
 The solver iterates:
 
@@ -307,7 +311,7 @@ No proprietary third-party package or proprietary MATLAB internal method was ide
 | `expm` | Base MATLAB matrix functions | `scipy.linalg.expm` | Medium | Both use matrix-exponential algorithms but library rounding and result scale may differ | B |
 | `butter` | Signal Processing Toolbox, not found in the audited runtime | `scipy.signal.butter` | Medium | Filter coefficient formulas are equivalent; coefficient normalization and floating precision may differ | B |
 | `filter` | Base MATLAB data functions | `scipy.signal.lfilter` | Medium | Same IIR difference equation concept; initial-condition and edge-convention behavior need exact fixtures | B |
-| `baseline` | Not found in repository or audited MATLAB runtime | No verified equivalent function established | High | Cannot establish intended algorithm | C |
+| `baseline` | Project function in `baseline.m` | `src/usra/baseline.py` using polynomial fitting and cumulative trapezoidal integration | Medium | Polynomial fitting and integration conventions need comparison | B |
 | `rand` | Base MATLAB random functions | `numpy.random.Generator` or legacy MT-compatible streams | High | MATLAB RNG algorithm/output will not match NumPy default; seed and stream differ | B |
 | `ecdf` | Statistics and Machine Learning Toolbox, not found in audited runtime | `scipy.stats.ecdf` or manual empirical CDF | Low-Medium | Equivalent conceptually; sample tie ordering and output shape need tests | B |
 | `histogram` | Base MATLAB graphics | Matplotlib `hist` or NumPy histogram; C# charting separately | Low | Bin edges, density normalization and rounding must be explicit | B |
@@ -330,8 +334,8 @@ These are project code, not external MATLAB dependencies:
 | Function | Python implementation requirement | Risk |
 |---|---|---|
 | `LinConvPSD` | 1-D complex transfer matrix and PSD multiplication | Medium; array orientation and complex boundary convention are critical |
-| `LinConvTH` | Filter, FFT, transfer matrix, IFFT and finite differences | High; missing baseline and column-4 assumption |
-| `LinEqConvTH` | Iterative equivalent-linear state update | High; missing baseline and convergence/strain scale checks |
+| `LinConvTH` | Filter, baseline correction, FFT, transfer matrix, IFFT and finite differences | High; input layout and FFT reconstruction need checks |
+| `LinEqConvTH` | Iterative equivalent-linear state update | High; convergence and strain scale checks |
 | `LinEqConvPSD` | Iterative PSD equivalent-linear solver | High; invalid function call and outcrop TODO |
 | `acc2PSD` | Periodogram/PSD averaging | Medium; normalization, Nyquist handling and realization layout |
 | `QSTHgeneration` | PSD interpolation and stochastic phase synthesis | Medium; RNG and symmetric frequency-grid handling |
@@ -356,7 +360,7 @@ These are project code, not external MATLAB dependencies:
 - MATLAB uses 1-based indexing; NumPy will use 0-based indexing.
 - MATLAB `A(:,j)` becomes `A[:, j]`; MATLAB `A(i,:)` becomes `A[i, :]`.
 - MATLAB trailing singleton dimensions and column/row directions are implicit; explicit shape checks are essential.
-- `LinConvTH.m` and `LinEqConvTH.m` use `y(:,4)` with no matching documented input contract.
+- `baseline.m` returns the acceleration-derived time, corrected acceleration, velocity, displacement, and polynomial trend columns. For a single input accelerogram, `y(:,4)` is displacement as consumed by the solver.
 - `LinEqConvPSD.m` has additional ambiguity between column and row PSD and frequency vectors.
 - MATLAB `'` conjugate-transposes; `.'` only transposes. Python must distinguish `.conj().T` and `.T`.
 
@@ -394,7 +398,7 @@ MATLAB `rand` and NumPy RNG use different algorithms and sequences. `QSTHgenerat
 - `peakmean.m` uses `trapz(wc, PSD)` and moment-weighted variants.
 - `LinConvTH/LinEqConvTH` use Butterworth low-pass filtering and `baseline`.
 - The Butterworth implementation is not present; `butter/filter` call to two missing dependencies may prevent current MATLAB execution.
-- The exact missing baseline algorithm cannot be established from source.
+- Baseline correction is a project algorithm; polynomial fitting and numerical integration still need validation against MATLAB.
 
 ### 7.8 Solver convergence and tolerances
 
@@ -417,8 +421,8 @@ The code uses `(-1)^0.5` to construct `j`; this should translate explicitly to `
 
 | Finding | Evidence | Status |
 |---|---|---|
-| Missing baseline correction | `LinConvTH.m:45`, `LinEqConvTH.m:54`; no repository file | Critical block |
-| Incorrect `y(:,4)` signal column | `LinConvTH.m:39-45`, `LinEqConvTH.m:48-54`; app passes one-column accelerograms in common branches | Critical block or contract defect |
+| Baseline correction | `baseline.m`; called by both time-history solvers | Implemented; numerical validation pending |
+| `y(:,4)` interpretation | `baseline.m` output columns; for one input record, column 4 is integrated displacement | Explained by baseline output layout |
 | Invalid `LinEqConvPSD` call | `LinEqConvPSD.m:135-138` vs `Equivalent.m:1,10-11` | Broken |
 | Outcrop `LinEqConvPSD` TODO | `LinEqConvPSD.m:104-107` | Incomplete |
 | `LinEqConvPSD` not orchestrated | No call in `.mlapp` | Dormant/unwired |
@@ -444,13 +448,13 @@ No file containing known expected outputs, reference transfer functions, referen
 
 ## 10. Potential migration difficulties
 
-1. **Missing baseline implementation:** this is the largest current computational blocker, not merely a MATLAB syntax concern.
-2. **Input-column assumptions:** several solvers expect a specific accelerogram column even where app code passes a single time-history column.
+1. **Baseline numerical equivalence:** MATLAB and SciPy/NumPy polynomial fitting and cumulative integration should be compared.
+2. **Input layout:** baseline output column 4 represents displacement for the single-record input used by the time-history solver.
 3. **Wrong/partial equivalent-linear PSD call:** `LinEqConvPSD` cannot be migrated as-is because of a signature mismatch and outcrop TODO.
 4. **MATLAB solversettings persistence:** relative `.mat` loading must become explicit configuration or content, not an implicit working-directory side effect.
 5. **Mixed row/column and struct/matrix representations:** app callbacks support both numeric matrices and struct arrays, requiring a normalized Python input shape.
 6. **No outputs fixture:** there are no known expected output datasets or tolerances.
-7. **Toolbox availability:** in the audited MATLAB runtime, `butter`, `ecdf` and `baseline` are not found even though relevant licenses/products were listed for some toolboxes.
+7. **Toolbox availability:** in the audited MATLAB runtime, `butter` and `ecdf` were not found even though relevant licenses/products were listed for some toolboxes.
 8. **App-specific parallelism:** `parfor` does not need to be part of the computational API; independent sample parallelism should be a CLI/runtime concern.
 9. **Random stream compatibility:** exact MATLAB-generated records will not be reproduced unless MATLAB-compatible RNG logic is intentionally implemented.
 10. **Complex frequency-domain reconstruction:** sign, Nyquist, odd/even FFT length and real-valued enforcement require fixture tests.
@@ -488,7 +492,7 @@ Add explicit seeded RNG and saved random-state metadata. Use `PSDfirmsoil.mat` a
 ### 4. Linear benchmark solver
 
 1. `LinConvPSD`
-2. `LinConvTH` only after resolving the baseline and accelerogram-column contracts
+2. `LinConvTH`, including validation of baseline output layout and FFT reconstruction
 
 These establish the transfer-matrix and frequency-domain outputs. `PSDfirmsoil.mat` is the clearest first PSD benchmark.
 
@@ -512,7 +516,7 @@ This should be tested with:
 - `Earthquake.txt` once import layout is known;
 - synthetic stationary histories.
 
-The missing baseline and column contract must be resolved before port success is claimed.
+Baseline output layout is established for a single accelerogram; baseline and solver outputs still need numerical validation.
 
 ### 7. Equivalent-linear PSD solver
 
@@ -550,8 +554,8 @@ The initial package should be CLI-first and should not depend on MATLAB or App D
 
 Before migration begins, the largest unresolved implementation decisions are:
 
-- exact intended `baseline` algorithm;
-- intended accelerogram column layout in `LinConvTH` and `LinEqConvTH`;
+- numerical equivalence of the `baseline` polynomial fitting and integration;
+- accelerogram input dimensionality for multi-record calls to `LinConvTH` and `LinEqConvTH`;
 - intended outcrop behavior in `LinEqConvPSD`;
 - intended PSD dimensions and units;
 - expected output fixtures/tolerances;
