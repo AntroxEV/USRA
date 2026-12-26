@@ -1,0 +1,63 @@
+{
+  "name": "Vucetic & Dobry 1991",
+  "material": "Sand",
+  "description": "Modulus reduction and damping curves for sands",
+  "source": "Vucetic M, Dobry R (1991) Effect of soil plasticity on cyclic response. J Geotech Eng ASCE 117(1):89–107",
+  "units": {
+    "strain": "percent",
+    "modulus_ratio": "dimensionless",
+    "damping": "percent"
+  },
+  "strain_percent_g": [
+    0.0001,
+    0.0003,
+    0.001,
+    0.003,
+    0.01,
+    0.03,
+    0.1,
+    0.3,
+    1,
+    3,
+    10
+  ],
+  "modulus_ratio": [
+    1,
+    0.999,
+    0.973,
+    0.880,
+    0.711,
+    0.485,
+    0.256,
+    0.114,
+    0.027,
+    0.007,
+    0.001
+  ],
+  "strain_percent_damping": [
+    0.0001,
+    0.0003,
+    0.001,
+    0.003,
+    0.01,
+    0.03,
+    0.1,
+    0.3,
+    1,
+    3,
+    10
+  ],
+  "damping_percent": [
+    1.142,
+    1.326,
+    1.802,
+    3.195,
+    5.369,
+    9.633,
+    15.212,
+    19.980,
+    23.90,
+    24,
+    24
+  ]
+}
