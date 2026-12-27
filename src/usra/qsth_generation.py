@@ -4,7 +4,7 @@ import numpy as np
 from scipy.interpolate import interp1d
 
 
-def qsth_generation(nU, t, ww, G0, phi):
+def qsth_generation(nU, t, ww, G0, phi, *, rng=None):
     """Generate modulated acceleration realizations from a one-sided PSD."""
     times = np.asarray(t).ravel(order="F")
     frequencies = np.asarray(ww).ravel(order="F")
@@ -17,7 +17,8 @@ def qsth_generation(nU, t, ww, G0, phi):
     omegatot = np.linspace(-wn, wn, nt)
     df = 1.0 / (nt * dt)
     w = np.zeros((nU, nt))
-    phir = 2.0 * np.pi * np.random.rand(nt, nU)
+    random_source = np.random if rng is None else rng
+    phir = 2.0 * np.pi * random_source.random((nt, nU))
 
     s0 = np.concatenate((spectrum[1:][::-1] / 2.0, spectrum / 2.0))
     wwq = np.concatenate((-frequencies[1:][::-1], frequencies))

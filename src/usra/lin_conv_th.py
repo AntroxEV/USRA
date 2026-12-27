@@ -9,28 +9,34 @@ from .diffsec import diffsec
 from .fft_compl import fft_compl
 
 
-def lin_conv_th(layers, signal, flag, G, ro, csi, acc, t):
-    """Translate the MATLAB linear time-history solver."""
-    settings = loadmat("solversettings.mat", simplify_cells=True)["sdata"]
+
+
+
+def lin_conv_th(layers: list, soilmat: tuple, motion: tuple, inputlocation: str, deconv: bool, settings: dict):
+
+    #SETTINGS:
+    G, ro, csi = soilmat
+    t, acc = motion
     npoint = settings["zeropad"]
+    R2 = settings["InputScaling"]
+    shake91 = settings["shake91"]
+    polin = settings["polin"]
     layer_thicknesses = np.asarray(layers).ravel(order="F")
     shear_modulus = np.asarray(G).ravel(order="F")
     density = np.asarray(ro).ravel(order="F")
     damping = np.asarray(csi).ravel(order="F")
-    acceleration = np.asarray(acc)
+    acceleration = np.multiply(R2, np.asarray(acc).ravel(order="F").reshape(-1, 1))
     if acceleration.ndim == 1:
         acceleration = acceleration.reshape(-1, 1)
     times = np.asarray(t).ravel(order="F")
-    shake91 = 0
-
-    z = np.concatenate(([0.0], np.cumsum(layer_thicknesses)))
+    z = np.concatenate(([0.0], np.cumsum(layer_thicknesses))) #z-vector
     n = z.size
-    if flag == 0:
-        ilayer = n - 1
-    elif flag == 1:
-        ilayer = 0
+    if deconv == False:
+        ilayer = n - 1 #bedrock
+    elif deconv == True:
+        ilayer = 0 #ground surface
     else:
-        raise ValueError("flag must be 0 or 1")
+        raise ValueError("deconv must be True or False")
 
     dt = times[1] - times[0]
     nt = times.size
@@ -45,18 +51,20 @@ def lin_conv_th(layers, signal, flag, G, ro, csi, acc, t):
         stop = (npoint + times.size - 1) * dt
         extra_times = np.arange(times[-1] + dt, stop + dt / 2.0, dt)
         times = np.concatenate((times, extra_times))
-
+    #FILTERING AND BASELINE CORRECTION
     fs = 1.0 / dt
     wb = 20.0 * 2.0 * np.pi
     filter_b, filter_a = butter(2, wb / 2.0 / fs, btype="low")
     y = lfilter(filter_b, filter_a, acceleration, axis=0)
-    y = baseline(y, dt, 2)
-    fomega, omega = fft_compl(y[:, 3], times)
+    y = baseline(y, dt, polin)
+    fomega, omega = fft_compl(y[:, 3], times) #fft of the corrected displacement
     indw = np.flatnonzero(omega == 0)[0]
     fomega = fomega[indw:]
     omega = omega[indw:]
     numfreq = omega.size
-
+    # --------------------------------------------------------------------
+    # SOLVER: RUNNING THE LINEAR CONVOLUTIONAL SOLVER
+    # --------------------------------------------------------------------
     Gx = np.empty(n, dtype=complex)
     for index in range(n):
         if shake91 == 0:
@@ -112,7 +120,7 @@ def lin_conv_th(layers, signal, flag, G, ro, csi, acc, t):
     for index in range(n):
         H[index, :, 0] = (A[index, :] + B[index, :]) / denominator
 
-    signal = signal.lower()
+    signal = inputlocation.lower()
     if signal == "outcrop":
         Ubed = (
             (A[n - 1, :] + B[n - 1, :])
@@ -122,7 +130,7 @@ def lin_conv_th(layers, signal, flag, G, ro, csi, acc, t):
     elif signal == "inside":
         Ubed = fomega
     else:
-        raise ValueError("signal must be 'outcrop' or 'inside'")
+        raise ValueError("inputlocation must be 'outcrop' or 'inside'")
 
     Uff = np.empty((n, numfreq, 1), dtype=complex)
     for index in range(n):

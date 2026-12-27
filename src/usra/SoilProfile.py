@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field, replace
-from SoilLayer import SoilLayer
-from SoilMaterial import SoilMaterial
+from .SoilLayer import SoilLayer
+from .SoilMaterial import SoilMaterial
 import numpy as np
 
 @dataclass
