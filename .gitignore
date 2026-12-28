@@ -1,3 +1,7 @@
+# =========================
+# Python
+# =========================
+
 # Python virtual environments
 .venv/
 venv/
@@ -14,3 +18,36 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+
+
+# =========================
+# Visual Studio / C# / WPF
+# =========================
+
+# Visual Studio temporary files
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# .NET build artifacts
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio generated files
+*.rsuser
+*.VC.db
+*.VC.opendb
+
+# NuGet packages
+packages/
+*.nupkg
+
+# Test results
+TestResults/
+*.trx
+
+# JetBrains Rider (optional)
+.idea/
+*.DotSettings.user

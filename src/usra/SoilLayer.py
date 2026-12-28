@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from SoilMaterial import SoilMaterial
+from .SoilMaterial import SoilMaterial
 import numpy as np
 
 @dataclass(frozen=True)

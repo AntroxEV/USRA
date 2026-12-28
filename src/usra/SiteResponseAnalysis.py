@@ -66,9 +66,9 @@ class SRA:
 
 
     def run_deterministic_lineq_TH(self):
-
+        raise NotImplementedError("This method is not implemented yet.")
     def run_MCS_lin_TH(self):
-        ...
+        raise NotImplementedError("This method is not implemented yet.")
 
     def run_stochastic_PSD(self):
-        ...
+        raise NotImplementedError("This method is not implemented yet.")
