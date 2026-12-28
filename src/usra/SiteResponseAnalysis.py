@@ -11,6 +11,7 @@ from .SoilProfile import SoilProfile
 from .GroundMotion import GroundMotion
 from .SolverSettings import SolverSettings
 from .lin_conv_th import lin_conv_th
+from .lin_eq_conv_th import lin_eq_conv_th
 from dataclasses import asdict
 
 
@@ -28,30 +29,46 @@ class SRA:
 
 
 
-    def run_deterministic_TH(self, inputlocation: str ="outcrop", deconv: bool = False):
+    def run_deterministic_TH(self, inputlocation: str ="outcrop", deconv: bool = False, linEQ: bool = False):
+        """
+        Run a deterministic site response analysis.
+        """
         settings = asdict(self.solver_settings)
-        if self.soil_profile.bedrockmaterial is None and self.soil_profile.bedrocktype == "Rigid": #rigid bedrock
-            G0 = [layer.material.Gmodulus for layer in self.soil_profile.layers]
-            ro0 = [layer.material.density for layer in self.soil_profile.layers]
-            csi0 = [layer.material.initialdamping for layer in self.soil_profile.layers]
+        G0 = [layer.material.Gmodulus for layer in self.soil_profile.layers]
+        ro0 = [layer.material.density for layer in self.soil_profile.layers]
+        csi0 = [layer.material.initialdamping for layer in self.soil_profile.layers]
+
+        if self.soil_profile.bedrocktype == "Rigid": #rigid bedrock
             G0.append(G0[-1]) # create fictional bedrock (but it will be rigid)
             ro0.append(ro0[-1]) # create fictional bedrock (but it will be rigid)
             csi0.append(csi0[-1]) # create fictional bedrock (but it will be rigid)
-            soilmat = (G0, ro0, csi0) 
-        else: #elastic bedrock
-            G0 = [layer.material.Gmodulus for layer in self.soil_profile.layers] + [self.soil_profile.bedrockmaterial.Gmodulus]
-            ro0 = [layer.material.density for layer in self.soil_profile.layers] + [self.soil_profile.bedrockmaterial.density]
-            csi0 = [layer.material.initialdamping for layer in self.soil_profile.layers] + [self.soil_profile.bedrockmaterial.initialdamping]
-            soilmat = (G0, ro0, csi0) #bedrock properties are included in the soilmat tuple
-        layers = [layer.layerthickness for layer in self.soil_profile.layers]
-        motion = self.ground_motion.get_time_history()
-        return lin_conv_th(layers, soilmat, motion, inputlocation, deconv, settings)
 
-
+            if inputlocation == "outcrop":
+                inputlocation = "bedrock" # if bedrock is rigid, outcrop is the same as bedrock
+        elif self.soil_profile.bedrocktype == "Elastic": #elastic bedrock
+            if self.soil_profile.bedrockmaterial is None:
+                raise ValueError("Elastic bedrock requires a material")
+            else:
+                G0.append(self.soil_profile.bedrockmaterial.Gmodulus)
+                ro0.append(self.soil_profile.bedrockmaterial.density)
+                csi0.append(self.soil_profile.bedrockmaterial.initialdamping)
+        else:
+            raise ValueError("Unsupported bedrock type")
         
+        soilmat = (G0, ro0, csi0)
+        layers = [layer.layerthickness for layer in self.soil_profile.layers]    
+        motion = self.ground_motion.get_time_history()
+        if linEQ:
+            layerLinEq = self.soil_profile.get_LinEq_layer()
+            return lin_eq_conv_th(layers, soilmat,layerLinEq, motion, inputlocation, deconv, settings)
+        else:
+            return lin_conv_th(layers, soilmat, motion, inputlocation, deconv, settings)
 
-    def run_monte_carlo(self):
+
+    def run_deterministic_lineq_TH(self):
+
+    def run_MCS_lin_TH(self):
         ...
 
-    def run_stochastic(self):
+    def run_stochastic_PSD(self):
         ...

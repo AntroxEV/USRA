@@ -19,6 +19,7 @@ class SoilProfile:
     layers: list[SoilLayer] = field(default_factory=list)
     bedrockmaterial: SoilMaterial | None = None
     bedrocktype: str | None  = None 
+    layerLinEq: list[bool] = field(default_factory=list)
 
     @property
     def depositthickness(self) -> float:
@@ -76,6 +77,8 @@ class SoilProfile:
                 "Elastic bedrock requires a bedrock material"
             )
         self._check_unique_tags()
+        #initialise layerLinEq property based on the curve attribute of each layer's material
+        self.layerLinEq = [False if layer.material.curve is None else True for layer in self.layers]
 
 
     def _check_unique_tags(self):
@@ -146,6 +149,26 @@ class SoilProfile:
 
         self.layers.append(layer)
         self.layers.sort(key=lambda layer: layer.tag)
+
+    def set_LinEq_layer(self, tag: int, linEq: bool):
+        if type(tag) is not int or tag <= 0:
+            raise ValueError("tag must be a positive integer")
+        if type(linEq) is not bool:
+            raise TypeError("linEq must be a boolean")
+
+        for index, layer in enumerate(self.layers):
+            if layer.tag == tag:
+                self.layerLinEq[index] = linEq
+                return
+        raise ValueError(f"Layer with tag {tag} not found")
+
+    def get_LinEq_layer(self) -> list:
+        print(self.layerLinEq)
+        return self.layerLinEq
+
+    def get_tags(self) -> list[int]:
+        print([layer.tag for layer in self.layers])
+        return [layer.tag for layer in self.layers]
 
     #Operator overloading
     def __add__(self, layer: SoilLayer):

@@ -10,40 +10,41 @@ from .equivalent import equivalent
 from .fft_compl import fft_compl
 
 
-def lin_eq_conv_th(layers, signal, flag, G, ro, csi, ndata, mat, acc, t):
-    """Translate the MATLAB iterative equivalent-linear time-history solver."""
-    settings = loadmat("solversettings.mat", simplify_cells=True)["sdata"]
-    R = settings["R"]
-    R2 = settings["R2"]
-    loops = settings["maxloops"]
-    tolmax = settings["tolmax"]
-    npoint = settings["zeropad"]
+def lin_eq_conv_th(layers: list, soilmat: tuple, LinEq: list[bool],  motion: tuple, inputlocation: str, deconv: bool, settings: dict):
 
+    #SETTINGS:
+    G, ro, csi = soilmat
+    t, acc = motion
+    npoint = settings["zeropad"]
+    R2 = settings["InputScaling"]
+    GammaRat = settings["GammaRat"]
+    shake91 = settings["shake91"]
+    polin = settings["polin"]
+    tolmax = settings["tolmax"]
+    loops = settings["loops"]
     layer_thicknesses = np.asarray(layers).ravel(order="F")
-    G = np.asarray(G).ravel(order="F")
-    ro = np.asarray(ro).ravel(order="F")
-    csi = np.asarray(csi).ravel(order="F")
-    Mat = np.asarray(mat).ravel(order="F")
-    acceleration = np.asarray(acc)
+    shear_modulus = np.asarray(G).ravel(order="F")
+    density = np.asarray(ro).ravel(order="F")
+    damping = np.asarray(csi).ravel(order="F")
+    if deconv == True:
+        acceleration = np.multiply(R2, np.asarray(acc).ravel(order="F").reshape(-1, 1))
+    else:
+        acceleration = np.asarray(acc).ravel(order="F").reshape(-1, 1)
     if acceleration.ndim == 1:
         acceleration = acceleration.reshape(-1, 1)
     times = np.asarray(t).ravel(order="F")
-    shake91 = 0
-
-    z = np.concatenate(([0.0], np.cumsum(layer_thicknesses)))
-    zi = np.concatenate((layer_thicknesses / 2.0, [0.0]))
+    z = np.concatenate(([0.0], np.cumsum(layer_thicknesses))) #z-vector
+    zrel=np.concatenate((np.cumsum(layer_thicknesses)/2,[0.0]))
     n = z.size
-    if flag == 0:
-        ilayer = n - 1
-    elif flag == 1:
-        ilayer = 0
+    if deconv == False:
+        ilayer = n - 1 #bedrock
+    elif deconv == True:
+        ilayer = 0 #ground surface
     else:
-        raise ValueError("flag must be 0 or 1")
+        raise ValueError("deconv must be True or False")
 
-    Gmax = G.copy()
     dt = times[1] - times[0]
     nt = times.size
-    t2 = times.copy()
     if npoint != 0:
         xspace = np.logspace(0.0, 1.0, int(npoint)) - 1.0
         last_acceleration = acceleration.ravel(order="F")[-1]
@@ -54,33 +55,41 @@ def lin_eq_conv_th(layers, signal, flag, G, ro, csi, ndata, mat, acc, t):
         stop = (npoint + times.size - 1) * dt
         extra_times = np.arange(times[-1] + dt, stop + dt / 2.0, dt)
         times = np.concatenate((times, extra_times))
-
+    #FILTERING AND BASELINE CORRECTION
     fs = 1.0 / dt
     wb = 20.0 * 2.0 * np.pi
     filter_b, filter_a = butter(2, wb / 2.0 / fs, btype="low")
     y = lfilter(filter_b, filter_a, acceleration, axis=0)
-    y = baseline(y, dt, 2)
-    fomega, omega = fft_compl(y[:, 3], times)
+    y = baseline(y, dt, polin)
+    fomega, omega = fft_compl(y[:, 3], times) #fft of the corrected displacement
     indw = np.flatnonzero(omega == 0)[0]
     fomega = fomega[indw:]
     omega = omega[indw:]
     numfreq = omega.size
-
+    # --------------------------------------------------------------------
+    # SOLVER: RUNNING THE LINEAR EQUIVALENT CONVOLUTIONAL SOLVER
+    # --------------------------------------------------------------------
+    Gmax=G; # initial values
+    Csi=csi; # initial values
+    Ro=ro; # initial values
+    Geq = Gmax
+    csieq = Csi
     ciclo = 0
     tol = np.inf
     while tol >= tolmax:
         Gx = np.empty(n, dtype=complex)
+        #Complex shear modulus for each layer
         for index in range(n):
             if shake91 == 0:
-                Gx[index] = G[index] * (1.0 + 2.0j * csi[index])
+                Gx[index] = Geq[index] * (1.0 + 2.0j * csieq[index])
             elif shake91 == 1:
-                Gx[index] = G[index] * (
-                    (1.0 - 2.0 * csi[index] ** 2)
+                Gx[index] = Geq[index] * (
+                    (1.0 - 2.0 * csieq[index] ** 2)
                     + 2.0j
-                    * csi[index]
-                    * np.emath.sqrt(1.0 - csi[index] ** 2)
+                    * csieq[index]
+                    * np.emath.sqrt(1.0 - csieq[index] ** 2)
                 )
-
+        #wave number for each layer and frequency
         K = np.empty((n, numfreq), dtype=complex)
         for frequency_index in range(numfreq):
             for index in range(n):
@@ -89,9 +98,10 @@ def lin_eq_conv_th(layers, signal, flag, G, ro, csi, ndata, mat, acc, t):
                     * omega[frequency_index] ** 2
                     / Gx[index]
                 )
-
+        # Boundary conditions for each layer and frequency
         A = np.empty((n, numfreq), dtype=complex)
         B = np.empty((n, numfreq), dtype=complex)
+        # Continuity conditions for each layer and frequency
         for frequency_index in range(numfreq):
             A[0, frequency_index] = 1.0
             B[0, frequency_index] = 1.0
@@ -126,11 +136,11 @@ def lin_eq_conv_th(layers, signal, flag, G, ro, csi, ndata, mat, acc, t):
                     * (1.0 + alpha)
                     * np.exp(-phase)
                 )
-
+        #Shear deformation for each layer and frequency
         Gamma = np.empty((n, numfreq), dtype=complex)
         for frequency_index in range(numfreq):
             for index in range(n):
-                phase = 1j * K[index, frequency_index] * zi[index]
+                phase = 1j * K[index, frequency_index] * zrel[index]
                 Gamma[index, frequency_index] = (
                     1j
                     * K[index, frequency_index]
@@ -139,13 +149,13 @@ def lin_eq_conv_th(layers, signal, flag, G, ro, csi, ndata, mat, acc, t):
                         - B[index, frequency_index] * np.exp(-phase)
                     )
                 )
-
-        H = np.empty((n, numfreq, 1), dtype=complex)
+        #Transfer function for each layer and frequency
+        H = np.empty((n, numfreq), dtype=complex)
         denominator = A[ilayer, :] + B[ilayer, :]
         for index in range(n):
-            H[index, :, 0] = (A[index, :] + B[index, :]) / denominator
-
-        signal = signal.lower()
+            H[index, :] = (A[index, :] + B[index, :]) / denominator
+        # Location of the input motion: outcrop or inside the soil column
+        signal = inputlocation.lower()
         if signal == "outcrop":
             Ubed = (
                 (A[n - 1, :] + B[n - 1, :])
@@ -155,12 +165,13 @@ def lin_eq_conv_th(layers, signal, flag, G, ro, csi, ndata, mat, acc, t):
         elif signal == "inside":
             Ubed = fomega
         else:
-            raise ValueError("signal must be 'outcrop' or 'inside'")
-
-        Uff = np.empty((n, numfreq, 1), dtype=complex)
+            raise ValueError("inputlocation must be 'outcrop' or 'inside'")
+        #Free field motion for each layer and frequency
+        Uff = np.empty((n, numfreq), dtype=complex)
         for index in range(n):
-            Uff[index, :, 0] = Ubed * H[index, :, 0]
+            Uff[index, :] = Ubed * H[index, :]
 
+        # Convert the shear deformation to the time domain
         Gammat = np.empty((n, 2 * numfreq - 1, 1))
         for index in range(n):
             Gammaff = Gamma[index, :] * (Uff[0, :, 0] / 2.0)
@@ -168,17 +179,16 @@ def lin_eq_conv_th(layers, signal, flag, G, ro, csi, ndata, mat, acc, t):
             Gammat[index, :, 0] = np.fft.ifft(
                 np.fft.ifftshift(full_spectrum)
             ).real
-
+        # Update the shear modulus and damping ratio for each layer based on the equivalent linear method
         Gnew = np.empty(n)
         csii = np.empty(n)
-        for index in range(G.size):
-            material = Mat[index]
-            if material == 0:
+        for index in range(n):
+            if LinEq[index] == False:  #use linear elastic properties for this layer
                 Gnew[index] = Gmax[index]
                 csii[index] = csi[index] * 100.0
             else:
                 gammaeff = (
-                    np.max(np.abs(Gammat[index, :, 0])) * R * R2 * 100.0
+                    np.max(np.abs(Gammat[index, :, 0])) * GammaRat * 100.0
                 )
                 rappGi, Csii = equivalent(ndata, gammaeff, int(material))
                 Gnew[index] = rappGi * Gmax[index]
@@ -188,11 +198,15 @@ def lin_eq_conv_th(layers, signal, flag, G, ro, csi, ndata, mat, acc, t):
         Gconv = np.abs(G - Gnew) / G * 100.0
         conver = np.concatenate((Cconv, Gconv))
         tol = np.max(conver)
-        G = Gnew
-        csi = csii / 100.0
+        #Update the shear modulus and damping ratio for the next iteration
+        Geq = Gnew
+        csieq = csii / 100.0
         if ciclo > loops:
             break
         ciclo += 1
+    #---------------------------------------------------------------------
+    # END OF THE SOLVER: RUNNING THE LINEAR EQUIVALENT CONVOLUTIONAL SOLVER
+    #---------------------------------------------------------------------
 
     Afft = np.zeros((n, nt, 1))
     for index in range(n):
@@ -201,4 +215,4 @@ def lin_eq_conv_th(layers, signal, flag, G, ro, csi, ndata, mat, acc, t):
         Ut = np.fft.ifft(np.fft.ifftshift(full_spectrum)).real
         Afft[index, :, 0] = diffsec(Ut[:nt], dt)
 
-    return Afft, t2, H, omega, z
+    return Afft, times, H, omega, z, Geq, csieq

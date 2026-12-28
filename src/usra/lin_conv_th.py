@@ -25,7 +25,10 @@ def lin_conv_th(layers: list, soilmat: tuple, motion: tuple, inputlocation: str,
     shear_modulus = np.asarray(G).ravel(order="F")
     density = np.asarray(ro).ravel(order="F")
     damping = np.asarray(csi).ravel(order="F")
-    acceleration = np.multiply(R2, np.asarray(acc).ravel(order="F").reshape(-1, 1))
+    if deconv == True:
+        acceleration = np.multiply(R2, np.asarray(acc).ravel(order="F").reshape(-1, 1))
+    else:
+        acceleration = np.asarray(acc).ravel(order="F").reshape(-1, 1)
     if acceleration.ndim == 1:
         acceleration = acceleration.reshape(-1, 1)
     times = np.asarray(t).ravel(order="F")
