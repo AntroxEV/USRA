@@ -1,0 +1,90 @@
+<UserControl x:Class="USRA.Desktop.SoilMaterialsEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:USRA.Desktop">
+    <UserControl.Resources>
+        <Style TargetType="Button"><Setter Property="Padding" Value="10,6" /><Setter Property="Margin" Value="0,0,6,6" /></Style>
+        <Style TargetType="TextBox"><Setter Property="Padding" Value="6,4" /><Setter Property="Margin" Value="0,3,12,10" /><Setter Property="MinWidth" Value="150" /></Style>
+    </UserControl.Resources>
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+        <Grid Margin="24" MinWidth="850">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="250" /><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Soil Materials" FontSize="26" FontWeight="SemiBold" Foreground="#18374A" />
+                <TextBlock Text="Project catalogue (temporary)" Foreground="#64748B" Margin="0,5,0,12" />
+                <ListBox x:Name="MaterialList" ItemsSource="{Binding SoilProfile.Materials}" DisplayMemberPath="Name" Height="260" SelectionChanged="Material_SelectionChanged" />
+                <WrapPanel Margin="0,10,0,0">
+                    <Button x:Name="NewButton" Content="New" Click="New_Click" />
+                    <Button x:Name="DuplicateButton" Content="Duplicate" Click="Duplicate_Click" />
+                    <Button x:Name="EditButton" Content="Edit" Click="Edit_Click" />
+                    <Button x:Name="RemoveButton" Content="Remove" Click="Remove_Click" />
+                </WrapPanel>
+                <TextBlock Text="Select a material in the Soil Profile table to assign it to a layer. Demonstration materials are read-only." Foreground="#64748B" TextWrapping="Wrap" />
+            </StackPanel>
+            <TabControl Grid.Column="2">
+                <TabItem Header="Properties">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="16">
+                            <TextBlock x:Name="StatusText" FontWeight="SemiBold" Foreground="#315B73" TextWrapping="Wrap" />
+                            <TextBlock x:Name="IdentifierText" Margin="0,6,0,12" Foreground="#64748B" />
+                            <StackPanel x:Name="Form" IsEnabled="False">
+                                <WrapPanel>
+                                    <StackPanel><TextBlock Text="Name" /><TextBox x:Name="NameBox" Width="220" /></StackPanel>
+                                    <StackPanel><TextBlock Text="Density [kg/m³]" /><TextBox x:Name="DensityBox" /></StackPanel>
+                                    <StackPanel><TextBlock Text="Reference Vs [m/s]" /><TextBox x:Name="VelocityBox" /></StackPanel>
+                                    <StackPanel><TextBlock Text="Reference damping [-]" /><TextBox x:Name="DampingBox" /></StackPanel>
+                                    <StackPanel><TextBlock Text="Display colour (#RRGGBB)" /><TextBox x:Name="ColorBox" /></StackPanel>
+                                </WrapPanel>
+                                <CheckBox x:Name="PressureBox" Content="Pressure-dependent Vs relationship (GUI metadata only)" Margin="0,0,0,8" Checked="Pressure_Changed" Unchecked="Pressure_Changed" />
+                                <WrapPanel x:Name="PressureFields">
+                                    <StackPanel><TextBlock Text="Reference pressure [kPa]" /><TextBox x:Name="PressureReferenceBox" /></StackPanel>
+                                    <StackPanel><TextBlock Text="Exponent [-]" /><TextBox x:Name="ExponentBox" /></StackPanel>
+                                </WrapPanel>
+                            </StackPanel>
+                            <TextBlock x:Name="ModulusText" Margin="0,0,0,8" Foreground="#475569" />
+                            <TextBlock x:Name="AssignedCurveText" Margin="0,0,0,10" TextWrapping="Wrap" />
+                            <TextBlock x:Name="ErrorText" Foreground="#B42318" TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <WrapPanel><Button x:Name="ApplyButton" Content="Apply" Click="Apply_Click" /><Button x:Name="CancelButton" Content="Cancel" Click="Cancel_Click" /></WrapPanel>
+                            <TextBlock Text="Changes are applied explicitly and affect every layer and case using this material. Reference Vs and Gmax do not include pressure effects." Foreground="#64748B" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="Cyclic Curves">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="16">
+                            <TextBlock Text="Predefined cyclic curves" FontSize="16" FontWeight="SemiBold" />
+                            <TextBlock Text="Source data are plotted directly; lines connect supplied points and do not perform numerical interpolation." Foreground="#64748B" TextWrapping="Wrap" Margin="0,5,0,8" />
+                            <ListBox x:Name="CurveList" Height="75" DisplayMemberPath="Name" SelectionChanged="Curve_SelectionChanged" />
+                            <TextBlock x:Name="CurveSource" Foreground="#64748B" TextWrapping="Wrap" Margin="0,5,0,5" />
+                            <TextBlock x:Name="CurveErrors" Foreground="#B42318" TextWrapping="Wrap" />
+                            <local:CurvePlot x:Name="CurveGraph" Height="360" MinWidth="400" />
+                            <TextBlock x:Name="CurveAssignment" TextWrapping="Wrap" Margin="0,4,0,8" />
+                            <WrapPanel><Button x:Name="AssignCurveButton" Content="Assign selected curve to draft" Click="AssignCurve_Click" /><Button x:Name="ClearCurveButton" Content="Clear draft curve" Click="ClearCurve_Click" /></WrapPanel>
+                            <TextBlock Text="Choose Edit or Duplicate first, then Apply on Properties to save the assignment." Foreground="#64748B" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="Import Geotechnical Database">
+                    <StackPanel Margin="16">
+                        <TextBlock Text="Import Geotechnical Database" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="Future support: CSV, Excel and structured databases, including depth, CPT cone resistance, sleeve friction, pore pressure and shear-wave velocity. Datasets will remain separate from materials." TextWrapping="Wrap" Foreground="#64748B" Margin="0,8,0,12" />
+                        <TextBlock Text="Associated project datasets" FontWeight="SemiBold" />
+                        <ListBox ItemsSource="{Binding GeotechnicalDatasets}" Height="140" Margin="0,6,0,10">
+                            <ListBox.ItemTemplate><DataTemplate>
+                                <StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding MaterialIdentifier, StringFormat=Material ID: {0}, TargetNullValue=Unassociated}" Foreground="#64748B" />
+                                </StackPanel>
+                            </DataTemplate></ListBox.ItemTemplate>
+                        </ListBox>
+                        <WrapPanel>
+                            <Button Content="Import Geotechnical Database" IsEnabled="False" ToolTip="Not implemented" ToolTipService.ShowOnDisabled="True" />
+                            <Button Content="Associate with Material" IsEnabled="False" ToolTip="Not implemented" ToolTipService.ShowOnDisabled="True" />
+                            <Button Content="View Data" IsEnabled="False" ToolTip="Not implemented" ToolTipService.ShowOnDisabled="True" />
+                        </WrapPanel>
+                        <TextBlock Text="Import, association and data viewing are not yet implemented." Foreground="#64748B" TextWrapping="Wrap" />
+                    </StackPanel>
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

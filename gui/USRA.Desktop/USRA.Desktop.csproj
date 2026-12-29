@@ -8,4 +8,7 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\src\usra\materials\*.json" Link="CurveData\%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,51 @@
+<UserControl x:Class="USRA.Desktop.AnalysisEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:USRA.Desktop">
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="36,32" MinWidth="650" MaxWidth="1000" HorizontalAlignment="Left">
+            <TextBlock Text="Analysis" FontSize="28" FontWeight="SemiBold" Foreground="#18374A" />
+            <TextBlock Text="{Binding DisplayName, StringFormat=Settings for {0}}" Margin="0,8,0,0" Foreground="#64748B" FontSize="14" />
+            <TextBlock Text="Numerical settings belong to this case; physical layers and materials are shared by all cases." Margin="0,6,0,20" Foreground="#64748B" TextWrapping="Wrap" />
+            <TextBlock Text="Layer modelling" FontSize="17" FontWeight="SemiBold" />
+            <TextBlock Text="Pressure-dependent velocity is available only for materials that provide a relationship; no velocity is calculated yet." Margin="0,5,0,10" Foreground="#64748B" TextWrapping="Wrap" />
+            <DataGrid ItemsSource="{Binding LayerSettings}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                      CanUserSortColumns="False" HeadersVisibility="Column" RowHeaderWidth="0" Height="260">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Layer ID" Binding="{Binding Layer.Identifier}" IsReadOnly="True" Width="100" />
+                    <DataGridTextColumn Header="Soil Material" Binding="{Binding Layer.Material.Name}" IsReadOnly="True" Width="150" />
+                    <DataGridTemplateColumn Header="Analysis model" Width="150">
+                        <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                            <ComboBox SelectedValue="{Binding Model, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" SelectedValuePath="Tag" Padding="4,2">
+                                <ComboBoxItem Content="Linear" Tag="{x:Static local:LayerAnalysisModel.Linear}" />
+                                <ComboBoxItem Content="Equivalent-linear" Tag="{x:Static local:LayerAnalysisModel.EquivalentLinear}" />
+                                <ComboBoxItem Content="Nonlinear (unavailable)" IsEnabled="False" />
+                            </ComboBox>
+                        </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Pressure-dependent Vs" Width="155">
+                        <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                            <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center" IsEnabled="{Binding CanUsePressureDependence}"
+                                      IsChecked="{Binding PressureDependent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      ToolTip="Requires a pressure-dependent relationship on the material." />
+                        </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Sublayers" Width="100" Binding="{Binding Sublayers, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Text="Sublayers must be positive whole numbers; they currently affect visualisation only." Margin="0,6,0,20" Foreground="#64748B" />
+            <Border Background="White" BorderBrush="#DFE6ED" BorderThickness="1" CornerRadius="6" Padding="16">
+                <StackPanel>
+                    <TextBlock Text="Bedrock boundary" FontSize="17" FontWeight="SemiBold" />
+                    <ComboBox Width="180" HorizontalAlignment="Left" Margin="0,10,0,6" Padding="6,4"
+                              SelectedValue="{Binding Boundary, Mode=TwoWay}" SelectedValuePath="Tag">
+                        <ComboBoxItem Content="Elastic" Tag="{x:Static local:BedrockBoundary.Elastic}" />
+                        <ComboBoxItem Content="Rigid" Tag="{x:Static local:BedrockBoundary.Rigid}" />
+                    </ComboBox>
+                    <TextBlock Text="{Binding BedrockValidationMessage}" Foreground="#B42318" TextWrapping="Wrap" />
+                    <TextBlock Text="The physical bedrock material remains in the Soil Profile. Boundary type does not determine input-motion location." Margin="0,6,0,0" Foreground="#64748B" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

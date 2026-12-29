@@ -63,13 +63,20 @@ public partial class MainWindow : Window
         string workspace = AutomationProperties.GetName(selected);
         WorkspaceTitle.Text = workspace;
         string description = selected.Tag as string ?? string.Empty;
-        if (activeCase is not null && workspace is "Seismic Input" or "Analysis" or "Results")
+        if (activeCase is not null && workspace is "Ground Motion" or "Analysis" or "Results")
             description += $" Active case: {activeCase.Name} ({activeCase.AnalysisTypeName}).";
         WorkspaceDescription.Text = description;
+        WorkspacePreview.Visibility = workspace is "Soil Profile" or "Soil Materials" or "Analysis" ? Visibility.Collapsed : Visibility.Visible;
+        ProfileEditor.Visibility = workspace == "Soil Profile" ? Visibility.Visible : Visibility.Collapsed;
+        MaterialsEditor.Visibility = workspace == "Soil Materials" ? Visibility.Visible : Visibility.Collapsed;
+        AnalysisEditor.Visibility = workspace == "Analysis" ? Visibility.Visible : Visibility.Collapsed;
         HelpPanel.Visibility = workspace == "Help" ? Visibility.Visible : Visibility.Collapsed;
-        PreviewDescription.Text = workspace == "Help"
-            ? "Choose a topic to learn more."
-            : "This workspace will be available in a future update.";
+        PreviewDescription.Text = workspace switch
+        {
+            "Help" => "Choose a topic to learn more.",
+            "Uncertainty" => "A future workspace will manage probability distributions, fuzzy membership functions, material-property uncertainty, correlations and links to geotechnical datasets. Definitions will be independent of materials.",
+            _ => "This workspace will be available in a future update."
+        };
     }
 
     private void NewCase_Click(object sender, RoutedEventArgs e)
