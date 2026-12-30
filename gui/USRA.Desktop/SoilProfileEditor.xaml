@@ -24,7 +24,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="Soil Profile" FontSize="26" FontWeight="SemiBold" Foreground="#18374A" />
-                <TextBlock Text="Project-wide profile shared by all analysis cases. Changes are temporary." Foreground="#64748B" Margin="0,5,0,20" TextWrapping="Wrap" />
+                <TextBlock Text="Project-wide profile shared by all analysis cases." Foreground="#64748B" Margin="0,5,0,20" TextWrapping="Wrap" />
                 <TextBlock Text="Soil layers" FontSize="17" FontWeight="SemiBold" />
                 <TextBlock Text="Edit values directly; invalid values are outlined in red. Identifiers remain stable." Foreground="#64748B" Margin="0,4,0,10" TextWrapping="Wrap" />
                 <WrapPanel>

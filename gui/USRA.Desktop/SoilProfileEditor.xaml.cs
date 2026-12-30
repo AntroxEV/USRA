@@ -11,6 +11,16 @@ public partial class SoilProfileEditor : UserControl
     public SoilProfileEditor() => InitializeComponent();
     public ProjectState? Project { get => (ProjectState?)GetValue(ProjectProperty); set => SetValue(ProjectProperty, value); }
     private SoilProfile Profile => (SoilProfile)DataContext;
+    internal bool CommitEdits() => LayerGrid.CommitEdit(DataGridEditingUnit.Cell, true) &&
+                                   LayerGrid.CommitEdit(DataGridEditingUnit.Row, true);
+
+    internal void ClearCaseSelection()
+    {
+        DisplayCase.SelectedItem = null;
+        CompareCases.UnselectAll();
+        Plot.ShowCase(null);
+        ComparisonPlot.ShowCases(null, Array.Empty<AnalysisCase>());
+    }
 
     private static void ProjectChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {

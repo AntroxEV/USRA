@@ -10,5 +10,6 @@
 
   <ItemGroup>
     <EmbeddedResource Include="..\..\src\usra\materials\*.json" Link="CurveData\%(Filename)%(Extension)" />
+    <PackageReference Include="PureHDF" Version="2.2.0" />
   </ItemGroup>
 </Project>

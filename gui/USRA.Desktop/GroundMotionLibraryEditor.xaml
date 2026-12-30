@@ -1,0 +1,70 @@
+<UserControl x:Class="USRA.Desktop.GroundMotionLibraryEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:USRA.Desktop">
+    <UserControl.Resources>
+        <Style TargetType="Button"><Setter Property="Padding" Value="10,6" /><Setter Property="Margin" Value="0,0,6,6" /></Style>
+    </UserControl.Resources>
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+        <Grid Margin="24" MinWidth="780">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="250" /><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Ground Motion Library" FontSize="26" FontWeight="SemiBold" Foreground="#18374A" TextWrapping="Wrap" />
+                <TextBlock Text="Reusable project datasets" Foreground="#64748B" Margin="0,5,0,12" />
+                <ListBox x:Name="DatasetList" Height="230" DisplayMemberPath="Name" SelectionChanged="Dataset_SelectionChanged" />
+                <TextBlock x:Name="EmptyText" Text="No datasets yet. Create one to define its authoritative representation." Foreground="#64748B" TextWrapping="Wrap" Margin="0,6" />
+                <WrapPanel Margin="0,10,0,0">
+                    <Button x:Name="NewButton" Content="New dataset" Click="New_Click" />
+                    <Button x:Name="RenameButton" Content="Rename" Click="Rename_Click" />
+                    <Button x:Name="DeleteButton" Content="Delete" Click="Delete_Click" />
+                </WrapPanel>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <Border Background="White" BorderBrush="#DFE6ED" BorderThickness="1" CornerRadius="6" Padding="18">
+                    <StackPanel>
+                        <TextBlock x:Name="DatasetTitle" Text="Select a dataset" FontSize="19" FontWeight="SemiBold" Foreground="#18374A" />
+                        <TextBlock x:Name="DatasetInfo" TextWrapping="Wrap" Foreground="#64748B" Margin="0,6,0,12" />
+                        <TextBlock Text="Define authoritative representation" FontWeight="SemiBold" />
+                        <TextBlock Text="This creates metadata only, not numerical data. The previous authoritative representation is retained for comparison." Foreground="#64748B" TextWrapping="Wrap" Margin="0,4,0,6" />
+                        <WrapPanel>
+                            <ComboBox x:Name="KindBox" Width="250" Padding="6,4" Margin="0,0,8,6" SelectedIndex="0">
+                                <ComboBoxItem Content="Acceleration time history" Tag="TimeHistory" />
+                                <ComboBoxItem Content="Power spectral density (PSD)" Tag="PowerSpectralDensity" />
+                                <ComboBoxItem Content="Acceleration response spectrum" Tag="ResponseSpectrum" />
+                            </ComboBox>
+                            <Button x:Name="DefineButton" Content="Define type" Click="Define_Click" />
+                        </WrapPanel>
+                        <TextBlock Text="Representations" FontWeight="SemiBold" Margin="0,10,0,6" />
+                        <ListBox x:Name="RepresentationList" Height="140" SelectionChanged="Representation_SelectionChanged" />
+                        <Button x:Name="PromoteButton" Content="Use selected as authoritative" HorizontalAlignment="Left" Margin="0,8,0,6" Click="Promote_Click" />
+                        <TextBlock x:Name="RepresentationInfo" TextWrapping="Wrap" Foreground="#475569" />
+                        <TextBlock Text="Import numerical representation" FontWeight="SemiBold" Margin="0,16,0,4" />
+                        <TextBlock Text="Select kind above, format, role and acceleration unit. PSD frequency is Hz with one-sided density per Hz; spectra use periods in seconds." TextWrapping="Wrap" Foreground="#64748B" />
+                        <WrapPanel Margin="0,6,0,0">
+                            <ComboBox x:Name="FormatBox" Width="160" Margin="0,0,6,6" SelectedIndex="0"><ComboBoxItem Content="CSV / whitespace" /><ComboBoxItem Content="PEER AT2" /></ComboBox>
+                            <ComboBox x:Name="RoleBox" Width="170" Margin="0,0,6,6" SelectedIndex="0"><ComboBoxItem Content="Authoritative" /><ComboBoxItem Content="External comparison" /></ComboBox>
+                            <ComboBox x:Name="UnitBox" Width="160" Margin="0,0,6,6"><ComboBoxItem Content="m/s²" /><ComboBoxItem Content="cm/s²" /><ComboBoxItem Content="g" /></ComboBox>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <TextBlock Text="Spectrum damping (fraction):" VerticalAlignment="Center" />
+                            <TextBox x:Name="DampingBox" Width="60" Margin="5,0,8,6" />
+                            <ComboBox x:Name="SpectrumTypeBox" Width="180" Margin="0,0,6,6"><ComboBoxItem Content="Pseudo-acceleration" /><ComboBoxItem Content="Absolute acceleration" /></ComboBox>
+                            <Button x:Name="ImportButton" Content="Import file..." Click="Import_Click" />
+                        </WrapPanel>
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button x:Name="InspectButton" Content="Validate and plot" Click="Inspect_Click" />
+                            <TextBlock Text="Realisation:" VerticalAlignment="Center" />
+                            <ComboBox x:Name="RealizationBox" Width="80" Margin="5,0,6,6" SelectionChanged="Realization_SelectionChanged" />
+                            <CheckBox x:Name="OverlayBox" Content="Overlay matching stored representations" VerticalAlignment="Center" Margin="8,0,0,6" Checked="Overlay_Changed" Unchecked="Overlay_Changed" />
+                        </WrapPanel>
+                        <TextBlock x:Name="NumericalStatus" TextWrapping="Wrap" Foreground="#475569" />
+                        <TextBlock x:Name="PlotLegend" TextWrapping="Wrap" Foreground="#475569" />
+                        <local:MotionPlot x:Name="NumericalPlot" Height="260" Margin="0,6,0,0" />
+                        <TextBlock x:Name="ErrorText" Foreground="#B42318" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Import stores a new numerical revision. No spectra or time histories are generated automatically." Foreground="#64748B" TextWrapping="Wrap" Margin="0,12,0,0" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

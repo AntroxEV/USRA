@@ -14,7 +14,6 @@
             <Setter Property="BorderBrush" Value="#DFE6ED" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Foreground" Value="#64748B" />
-            <Setter Property="ToolTip" Value="Coming soon" />
             <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         </Style>
         <Style x:Key="NavigationItem" TargetType="ListBoxItem">
@@ -115,11 +114,12 @@
                     <TextBlock Text="Uncertainty Site Response Analysis" FontSize="11" Foreground="#64748B" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Style="{StaticResource ToolbarButton}" Content="New project" IsEnabled="False" />
-                    <Button Style="{StaticResource ToolbarButton}" Content="Open" IsEnabled="False" />
-                    <Button Style="{StaticResource ToolbarButton}" Content="Save" IsEnabled="False" />
+                    <Button Style="{StaticResource ToolbarButton}" Content="New project" Click="NewProject_Click" />
+                    <Button Style="{StaticResource ToolbarButton}" Content="Open" Click="OpenProject_Click" />
+                    <Button Style="{StaticResource ToolbarButton}" Content="Save" Click="SaveProject_Click" />
+                    <Button Style="{StaticResource ToolbarButton}" Content="Save As" Click="SaveProjectAs_Click" />
                     <Separator Margin="8,3" Width="1" Background="#DFE6ED" />
-                    <Button Style="{StaticResource ToolbarButton}" Content="Run analysis" IsEnabled="False" />
+                    <Button Style="{StaticResource ToolbarButton}" Content="Run analysis" IsEnabled="False" ToolTip="Coming soon" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -189,6 +189,13 @@
                             <TextBlock Text="Soil Profile" VerticalAlignment="Center" />
                         </StackPanel>
                     </ListBoxItem>
+                    <ListBoxItem x:Name="GroundMotionLibraryNavigation" AutomationProperties.Name="Ground Motion Library"
+                                 Tag="Manage shared ground motion datasets.">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource NavigationIcon}" Data="M2,4 L18,4 18,16 2,16 Z M4,10 L7,10 9,6 12,14 14,10 16,10" />
+                            <TextBlock Text="Motion Library" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ListBoxItem>
                     <ListBoxItem IsEnabled="False" Padding="12,14,12,4" Foreground="#90A6B8">
                         <TextBlock Text="ANALYSIS DEFINITION" FontSize="10" FontWeight="SemiBold" />
                     </ListBoxItem>
@@ -252,6 +259,11 @@
                 <local:SoilMaterialsEditor x:Name="MaterialsEditor" Grid.Row="0" Visibility="Collapsed" DataContext="{Binding}" />
                 <local:AnalysisEditor x:Name="AnalysisEditor" Grid.Row="0" Visibility="Collapsed"
                                       DataContext="{Binding SelectedItem, ElementName=CaseList}" />
+                <local:GroundMotionLibraryEditor x:Name="MotionLibraryEditor" Grid.Row="0" Visibility="Collapsed" DataContext="{Binding}" />
+                <local:CaseGroundMotionEditor x:Name="MotionCaseEditor" Grid.Row="0" Visibility="Collapsed"
+                                              Project="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
+                                              DataContext="{Binding SelectedItem, ElementName=CaseList}"
+                                              OpenLibraryRequested="MotionCaseEditor_OpenLibraryRequested" />
 
                 <Border Grid.Row="1" Background="White" BorderBrush="#DFE6ED" BorderThickness="0,1,0,0">
                     <Grid Margin="12,8">
@@ -262,7 +274,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="CASES" Margin="4,0,14,0" VerticalAlignment="Center"
                                    FontSize="11" FontWeight="SemiBold" Foreground="#64748B" />
-                        <ListBox x:Name="CaseList" Grid.Column="1" ItemsSource="{Binding Cases}"
+                        <ListBox x:Name="CaseList" Grid.Column="1"
                                  ItemContainerStyle="{StaticResource CaseItem}" BorderThickness="0" Background="Transparent"
                                  ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
                                  ScrollViewer.CanContentScroll="False" SelectionChanged="CaseList_SelectionChanged">

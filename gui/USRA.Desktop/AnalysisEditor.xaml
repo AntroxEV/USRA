@@ -9,7 +9,7 @@
             <TextBlock Text="Numerical settings belong to this case; physical layers and materials are shared by all cases." Margin="0,6,0,20" Foreground="#64748B" TextWrapping="Wrap" />
             <TextBlock Text="Layer modelling" FontSize="17" FontWeight="SemiBold" />
             <TextBlock Text="Pressure-dependent velocity is available only for materials that provide a relationship; no velocity is calculated yet." Margin="0,5,0,10" Foreground="#64748B" TextWrapping="Wrap" />
-            <DataGrid ItemsSource="{Binding LayerSettings}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+            <DataGrid x:Name="SettingsGrid" ItemsSource="{Binding LayerSettings}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
                       CanUserSortColumns="False" HeadersVisibility="Column" RowHeaderWidth="0" Height="260">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Layer ID" Binding="{Binding Layer.Identifier}" IsReadOnly="True" Width="100" />

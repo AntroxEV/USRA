@@ -11,7 +11,10 @@
         <ComboBox x:Name="TypeBox" Margin="0,6,0,20" Padding="6,4" SelectedValuePath="Tag">
             <ComboBoxItem Content="Deterministic" Tag="{x:Static local:AnalysisType.Deterministic}" xmlns:local="clr-namespace:USRA.Desktop" />
             <ComboBoxItem Content="Monte Carlo" Tag="{x:Static local:AnalysisType.MonteCarlo}" xmlns:local="clr-namespace:USRA.Desktop" />
-            <ComboBoxItem Content="Stochastic / RVT" Tag="{x:Static local:AnalysisType.StochasticRvt}" xmlns:local="clr-namespace:USRA.Desktop" />
+            <ComboBoxItem Content="Stochastic" Tag="{x:Static local:AnalysisType.Stochastic}" xmlns:local="clr-namespace:USRA.Desktop" />
+            <ComboBoxItem Content="Fuzzy" Tag="{x:Static local:AnalysisType.Fuzzy}" xmlns:local="clr-namespace:USRA.Desktop" />
+            <ComboBoxItem Content="POSSREL" Tag="{x:Static local:AnalysisType.Possrel}" xmlns:local="clr-namespace:USRA.Desktop" />
+            <ComboBoxItem Content="Stochastic / RVT (legacy)" Tag="{x:Static local:AnalysisType.StochasticRvt}" xmlns:local="clr-namespace:USRA.Desktop" />
         </ComboBox>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="Cancel" IsCancel="True" Padding="16,7" Margin="0,0,8,0" />

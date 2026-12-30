@@ -43,6 +43,8 @@ public sealed class SoilMaterial : INotifyPropertyChanged
                         PressureVelocityParameters? pressure, string? curve)
     {
         if (IsBuiltIn) throw new InvalidOperationException("Built-in materials cannot be edited.");
+        if (Name == name && Density == density && ReferenceVelocity == velocity && Damping == damping &&
+            Color == color && Equals(PressureVelocity, pressure) && ConstitutiveRelationship == curve) return;
         Name = name; Density = density; ReferenceVelocity = velocity; Damping = damping;
         Color = color; PressureVelocity = pressure; ConstitutiveRelationship = curve;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
@@ -114,16 +116,19 @@ public sealed class SoilProfile : INotifyPropertyChanged
     private SoilLayer? selectedLayer;
     private readonly HashSet<SoilLayer> observedLayers = new();
 
-    public SoilProfile()
+    public SoilProfile() : this(true) { }
+
+    internal SoilProfile(bool includeDemonstrationMaterials)
     {
-        Materials = new ObservableCollection<SoilMaterial>
+        Materials = new ObservableCollection<SoilMaterial>();
+        if (includeDemonstrationMaterials)
         {
-            new("demo-sand", "Sand (demo)", 1800, 200, 0.05, "#D7B978", new(100, 0.25)),
-            new("demo-clay", "Clay (demo)", 1750, 150, 0.05, "#B98D75"),
-            new("demo-silt", "Silt (demo)", 1800, 250, 0.05, "#9AAE94"),
-            new("demo-rock", "Rock (demo)", 2200, 800, 0.02, "#899AAA")
-        };
-        Bedrock = new Bedrock(Materials) { MaterialIdentifier = "demo-rock" };
+            Materials.Add(new("demo-sand", "Sand (demo)", 1800, 200, 0.05, "#D7B978", new(100, 0.25)));
+            Materials.Add(new("demo-clay", "Clay (demo)", 1750, 150, 0.05, "#B98D75"));
+            Materials.Add(new("demo-silt", "Silt (demo)", 1800, 250, 0.05, "#9AAE94"));
+            Materials.Add(new("demo-rock", "Rock (demo)", 2200, 800, 0.02, "#899AAA"));
+        }
+        Bedrock = new Bedrock(Materials) { MaterialIdentifier = includeDemonstrationMaterials ? "demo-rock" : null };
         Bedrock.PropertyChanged += PropertiesChanged;
         Layers.CollectionChanged += LayersChanged;
     }
@@ -142,7 +147,14 @@ public sealed class SoilProfile : INotifyPropertyChanged
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }
-    public SoilLayer CreateLayer() => new($"Layer {nextLayerId++}", Materials) { MaterialIdentifier = Materials.FirstOrDefault()?.Identifier };
+    internal int NextLayerNumber { get => nextLayerId; set => nextLayerId = value; }
+    public SoilLayer CreateLayer()
+    {
+        string identifier;
+        do { identifier = $"Layer {nextLayerId}"; nextLayerId = checked(nextLayerId + 1); }
+        while (Layers.Any(item => item.Identifier == identifier));
+        return new SoilLayer(identifier, Materials) { MaterialIdentifier = Materials.FirstOrDefault()?.Identifier };
+    }
     public bool IsMaterialInUse(string identifier) =>
         Bedrock.MaterialIdentifier == identifier || Layers.Any(layer => layer.MaterialIdentifier == identifier);
     public void RemoveMaterial(SoilMaterial material)

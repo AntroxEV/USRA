@@ -1,0 +1,31 @@
+<UserControl x:Class="USRA.Desktop.CaseGroundMotionEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="36,32" MinWidth="650" MaxWidth="1000" HorizontalAlignment="Left">
+            <TextBlock Text="Ground Motion" FontSize="28" FontWeight="SemiBold" Foreground="#18374A" />
+            <TextBlock x:Name="CaseText" Foreground="#64748B" Margin="0,8,0,12" TextWrapping="Wrap" />
+            <TextBlock x:Name="CompatibilityText" Foreground="#475569" TextWrapping="Wrap" />
+            <TextBlock Text="The desktop numerical solver is not connected; compatibility does not imply solver availability." Foreground="#64748B" TextWrapping="Wrap" Margin="0,5,0,18" />
+            <Border Background="White" BorderBrush="#DFE6ED" BorderThickness="1" CornerRadius="6" Padding="18">
+                <StackPanel>
+                    <TextBlock Text="Current case input" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock x:Name="CurrentText" TextWrapping="Wrap" Foreground="#475569" Margin="0,7,0,15" />
+                    <TextBlock Text="Choose a shared dataset" FontWeight="SemiBold" />
+                    <ComboBox x:Name="DatasetBox" Width="320" HorizontalAlignment="Left" DisplayMemberPath="Name" Margin="0,5,0,12" Padding="6,4" SelectionChanged="Dataset_SelectionChanged" />
+                    <TextBlock Text="Choose a compatible representation" FontWeight="SemiBold" />
+                    <ComboBox x:Name="RepresentationBox" Width="500" HorizontalAlignment="Left" Margin="0,5,0,6" Padding="6,4" SelectionChanged="Representation_SelectionChanged" />
+                    <TextBlock x:Name="ChoicesText" Foreground="#64748B" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <Button x:Name="ApplyButton" Content="Assign to case" Padding="10,6" Margin="0,0,6,6" Click="Apply_Click" />
+                        <Button x:Name="ClearButton" Content="Clear assignment" Padding="10,6" Margin="0,0,6,6" Click="Clear_Click" />
+                        <Button x:Name="LibraryButton" Content="Open Ground Motion Library" Padding="10,6" Margin="0,0,6,6" Click="Library_Click" />
+                    </WrapPanel>
+                    <TextBlock x:Name="SelectedInfo" Foreground="#475569" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <TextBlock x:Name="ErrorText" Foreground="#B42318" TextWrapping="Wrap" Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+            <TextBlock Text="No numerical data are loaded or plotted here. Motion import, storage and numerical processing are not yet available." Foreground="#64748B" TextWrapping="Wrap" Margin="0,12,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

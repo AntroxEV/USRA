@@ -13,6 +13,7 @@ public partial class SoilMaterialsEditor : UserControl
     private string? draftCurve;
     private SoilMaterial? Selected => MaterialList.SelectedItem as SoilMaterial;
     private ProjectState Project => (ProjectState)DataContext;
+    internal bool HasDraft => editing;
 
     public SoilMaterialsEditor()
     {
@@ -23,9 +24,11 @@ public partial class SoilMaterialsEditor : UserControl
         VelocityBox.TextChanged += (_, _) => UpdateModulus();
         DataContextChanged += (_, _) =>
         {
-            if (DataContext is ProjectState project && MaterialList.SelectedItem is null)
-                MaterialList.SelectedItem = project.SoilProfile.Materials.FirstOrDefault();
-            Refresh();
+            editing = false;
+            creating = false;
+            MaterialList.GetBindingExpression(ItemsControl.ItemsSourceProperty)?.UpdateTarget();
+            MaterialList.SelectedItem = (DataContext as ProjectState)?.SoilProfile.Materials.FirstOrDefault();
+            LoadSelected();
         };
         Refresh();
     }

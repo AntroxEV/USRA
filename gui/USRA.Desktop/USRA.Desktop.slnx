@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="../USRA.Desktop.Tests/USRA.Desktop.Tests.csproj" Id="5b2f40df-fcec-4e6f-91be-2bd7f6e37cb8" />
   <Project Path="USRA.Desktop.csproj" />
 </Solution>
