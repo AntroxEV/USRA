@@ -311,7 +311,7 @@ class GroundMotion:
             modulation_values,
             rng=np.random.default_rng(seed),
         )
-        generated = Motion()
+        generated = GroundMotion()
         generated.set_time_history(
             times,
             realizations[:, 1:],

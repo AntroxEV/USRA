@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from scipy.io import savemat
 
-from usra.groundmotion import GroundMotion, RepresentationUnavailableError
+from usra.GroundMotion import GroundMotion, RepresentationUnavailableError
 
 
 def test_single_history_round_trip_and_input_is_copied():
@@ -138,7 +138,7 @@ def test_matlab_time_history_loading_with_compatible_variables(tmp_path):
 
 
 def test_psd_calculation_is_cached_and_invalidated_on_source_replacement(monkeypatch):
-    import usra.groundmotion as motion_module
+    import usra.GroundMotion as motion_module
 
     original = motion_module.acc2psd
     calls = []
