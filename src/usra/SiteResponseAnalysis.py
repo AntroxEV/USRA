@@ -13,6 +13,10 @@ from .SolverSettings import SolverSettings
 from .lin_conv_th import lin_conv_th
 from .lin_eq_conv_th import lin_eq_conv_th
 from dataclasses import asdict
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .USRAProject import USRAProject
 
 
 class SRA:
@@ -26,6 +30,18 @@ class SRA:
         self.soil_profile = soil_profile
         self.ground_motion = ground_motion
         self.solver_settings = solver_settings
+
+    @classmethod
+    def from_project(cls, project: "USRAProject", casename: str):
+        """Construct an analysis from a project's named case."""
+        soil_profile = project.get_soilprofile()
+        if soil_profile is None:
+            raise ValueError("project has no soil profile")
+        return cls(
+            soil_profile,
+            project.get_case_groundmotion(casename),
+            project.get_case_solver_settings(casename),
+        )
 
 
 
@@ -72,3 +88,6 @@ class SRA:
 
     def run_stochastic_PSD(self):
         raise NotImplementedError("This method is not implemented yet.")
+
+
+SiteResponseAnalysis = SRA
